@@ -201,7 +201,11 @@ std::optional<std::vector<Lit>> GraphDivision::run_check(Solver& solver) {
                     } else if (edge_state_[e] == EdgeState::kUndecided) {
                         std::vector<Lit> ret = reason_decided_connecting_path(u, v);
                         reasons_prop_[~edge_lits_[e]] = ret;
-                        assert(solver.enqueue(~edge_lits_[e], this));
+
+                        // If the value if l_False, then inconsistency will be detected in the next propagation
+                        if (solver.value(~edge_lits_[e]) == l_Undef) {
+                            assert(solver.enqueue(~edge_lits_[e], this));
+                        }
                     }
                 }
             }
