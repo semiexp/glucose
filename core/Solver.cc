@@ -1097,10 +1097,23 @@ void Solver::analyzeFinal(Lit p, vec <Lit> &out_conflict) {
 
     seen[var(p)] = 1;
 
+    vec<Lit> p_reason;
+
     for(int i = trail.size() - 1; i >= trail_lim[0]; i--) {
         Var x = var(trail[i]);
+        while (undoLists[x].size() > 0) {
+            undoLists[x].last()->undo(*this, trail[i]);
+            undoLists[x].pop();
+        }
         if(seen[x]) {
-            if(reason(x) == CRef_Undef) {
+            Constraint* constr = nc_reason(x);
+            if (constr != nullptr) {
+                p_reason.clear();
+                constr->calcReason(*this, trail[i], lit_Undef, p_reason);
+                for(int j = 0; j < p_reason.size(); j++)
+                    if(level(var(p_reason[j])) > 0)
+                        seen[var(p_reason[j])] = 1;
+            } else if(reason(x) == CRef_Undef) {
                 assert(level(x) > 0);
                 out_conflict.push(~trail[i]);
             } else {
